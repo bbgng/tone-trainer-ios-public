@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tiango 天天単語 これまでのお知らせ</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .note .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; color: #777; }
+  .note .tag { background: #EFE9DF; color: #6B5D52; border-radius: 8px; padding: 0 8px; font-weight: 600; }
+  .note h2 { font-size: 17px; margin: 6px 0 6px; }
+  .note p { white-space: pre-line; }
+  .note ul { margin-bottom: 0; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="icon.png" alt="Tiango のアイコン">
+    <div>
+      <div class="name">Tiango 天天単語</div>
+      <div class="sub">台湾華語・繁体字の単語帳</div>
+    </div>
+  </header>
+
+  <h1>これまでのお知らせ</h1>
+  <p>アップデートの内容とお知らせを、新しい順に載せています。</p>
+
+  <div id="notes"><p class="muted">読み込み中…</p></div>
+  <noscript><p class="muted">お知らせの表示には JavaScript が必要です。</p></noscript>
+
+  <nav>
+    <a href="index.html">サポート</a>
+    <a href="privacy.html">プライバシーポリシー</a>
+  </nav>
+</main>
+<script>
+// release-notes.json（アプリに出す新しい数件）と release-notes-older.json（それより前）をつなげて表示する
+(async () => {
+  const box = document.getElementById("notes");
+  const el = (tag, cls, text) => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  };
+  try {
+    const lists = await Promise.all(
+      ["release-notes.json", "release-notes-older.json"].map(async (f) => {
+        const res = await fetch(f, { cache: "no-cache" });
+        if (!res.ok) throw new Error(f);
+        return res.json();
+      })
+    );
+    const notes = lists.flat();
+    box.textContent = "";
+    for (const n of notes) {
+      const card = el("div", "card note");
+      const meta = el("div", "meta");
+      if (n.tag) meta.append(el("span", "tag", n.tag));
+      if (n.version) meta.append(el("span", null, "バージョン " + n.version));
+      if (n.date) meta.append(el("span", null, n.date));
+      card.append(meta);
+      if (n.title) card.append(el("h2", null, n.title));
+      if (n.body) card.append(el("p", null, n.body));
+      if (Array.isArray(n.changes) && n.changes.length > 0) {
+        const ul = el("ul");
+        for (const c of n.changes) ul.append(el("li", null, c));
+        card.append(ul);
+      }
+      box.append(card);
+    }
+    if (notes.length === 0) box.append(el("p", "muted", "お知らせはありません。"));
+  } catch (e) {
+    box.textContent = "";
+    box.append(el("p", "muted", "お知らせを読み込めませんでした。時間をおいて、もう一度開いてください。"));
+  }
+})();
+</script>
+</body>
+</html>
